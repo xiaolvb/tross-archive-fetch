@@ -1,0 +1,36 @@
+name: fetch
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'fetch.js'
+      - '.github/workflows/fetch.yml'
+  schedule:
+    - cron: '0 3 * * *'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: deps
+        run: |
+          npm init -y >/dev/null 2>&1 || true
+          npm i playwright@1.49.0 --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: fetch
+        run: xvfb-run -a node fetch.js
+        env:
+          TARGET_URL: https://fridaynightfunkin.fandom.com/wiki/The_Remains_of_Spooner_Street
+      - name: commit
+        run: |
+          git config user.name 'tross-bot'
+          git config user.email 'bot@users.noreply.github.com'
+          git add out || true
+          git commit -m 'update snapshot' || echo 'nothing to commit'
+          git push || true
